@@ -1,0 +1,5 @@
+/target
+/packaging/archlinux/src/
+/packaging/archlinux/pkg/
+/packaging/archlinux/swlmap/
+/packaging/archlinux/*.pkg.tar.*

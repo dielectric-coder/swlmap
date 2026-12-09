@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=SWL Map
+Comment=Great-circle map with space-weather overlays
+Exec=swlmap
+Terminal=false
+Type=Application
+Icon=applications-science
+Categories=HamRadio;Network;Science;
+StartupWMClass=swlmap

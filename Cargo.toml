@@ -1,0 +1,26 @@
+[package]
+name = "swlmap"
+version = "0.1.0"
+edition = "2024"
+description = "Azimuthal / orthographic / Mercator great-circle map with space-weather overlays — egui port of azMapGTK"
+license = "GPL-3.0-or-later"
+readme = "README.md"
+
+[dependencies]
+eframe = { version = "0.36.1", default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "glow",
+    "wayland",
+    "x11",
+] }
+egui = "0.36"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde_json = "1"
+ureq = "3"
+libc = "0.2"
+lyon_tessellation = "1.0.23"
+
+[profile.release]
+lto = "thin"
+strip = true

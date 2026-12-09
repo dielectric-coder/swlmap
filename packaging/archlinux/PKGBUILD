@@ -1,0 +1,55 @@
+# Maintainer: Michel Lachaine <mike@mikelachaine.ca>
+pkgname=swlmap
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Great-circle map (AZEQ/ORTHO/MERC) with space-weather overlays — egui port of azMapGTK"
+arch=('x86_64' 'aarch64')
+url="https://github.com/dielectric-coder/swlmap"
+license=('GPL-3.0-or-later' 'OFL-1.1')
+depends=('gcc-libs' 'glibc' 'libglvnd' 'libxkbcommon' 'wayland'
+         'libx11' 'libxcursor' 'libxrandr' 'libxi')
+makedepends=('cargo' 'git')
+optdepends=('swlsched: send broadcast transmitter sites to the map')
+# Builds the committed HEAD of this checkout; switch to "git+$url.git"
+# once the repository is published.
+source=("$pkgname::git+file://${startdir%/packaging/archlinux}")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "$pkgname"
+    local v
+    v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+    printf "%s.r%s.g%s" "$v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+    cd "$pkgname"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+    cd "$pkgname"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    # Keep the build path out of panic locations in the binary.
+    export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$srcdir=/usr/src/$pkgname"
+    cargo build --frozen --release
+}
+
+check() {
+    cd "$pkgname"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo test --frozen --release
+}
+
+package() {
+    cd "$pkgname"
+    install -Dm755 target/release/swlmap "$pkgdir/usr/bin/swlmap"
+    install -Dm644 packaging/swlmap.desktop "$pkgdir/usr/share/applications/swlmap.desktop"
+    install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 assets/fonts/OFL.txt "$pkgdir/usr/share/licenses/$pkgname/ChakraPetch-OFL.txt"
+    install -Dm644 assets/fonts/ShareTechMono-OFL.txt "$pkgdir/usr/share/licenses/$pkgname/ShareTechMono-OFL.txt"
+}
