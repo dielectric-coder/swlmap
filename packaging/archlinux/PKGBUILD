@@ -10,9 +10,7 @@ depends=('gcc-libs' 'glibc' 'libglvnd' 'libxkbcommon' 'wayland'
          'libx11' 'libxcursor' 'libxrandr' 'libxi')
 makedepends=('cargo' 'git')
 optdepends=('swlsched: send broadcast transmitter sites to the map')
-# Builds the committed HEAD of this checkout; switch to "git+$url.git"
-# once the repository is published.
-source=("$pkgname::git+file://${startdir%/packaging/archlinux}")
+source=("$pkgname::git+$url.git")
 sha256sums=('SKIP')
 
 pkgver() {

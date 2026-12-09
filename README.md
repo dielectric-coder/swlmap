@@ -1,7 +1,7 @@
 # swlmap
 
 Great-circle map for shortwave listeners and hams, with live space-weather
-overlays. A Rust/egui port of [azMapGTK](../azMapGTK) (C/GTK4/OpenGL), with a
+overlays. A Rust/egui port of [azMapGTK](https://github.com/dielectric-coder/azMapGTK) (C/GTK4/OpenGL), with a
 theme borrowed from sdroxide.
 
 ![swlmap](docs/screenshot.png)
