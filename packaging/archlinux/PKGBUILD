@@ -1,6 +1,6 @@
 # Maintainer: Michel Lachaine <mike@mikelachaine.ca>
 pkgname=swlmap
-pkgver=0.1.0.r3.g94a86b1
+pkgver=0.1.0.r4.g290da14
 pkgrel=1
 pkgdesc="Great-circle map (AZEQ/ORTHO/MERC) with space-weather overlays — egui port of azMapGTK"
 arch=('x86_64' 'aarch64')
@@ -12,6 +12,9 @@ makedepends=('cargo' 'git')
 optdepends=('swlsched: send broadcast transmitter sites to the map')
 source=("$pkgname::git+$url.git")
 sha256sums=('SKIP')
+# makepkg's LTO flags make cc emit GCC LTO bytecode for the bundled AWS-LC C
+# sources, which rust-lld cannot link (undefined aws_lc_* symbols).
+options=('!lto')
 
 pkgver() {
     cd "$pkgname"
