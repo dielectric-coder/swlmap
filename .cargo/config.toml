@@ -1,0 +1,7 @@
+# Build AWS-LC from source and link it statically. aws-lc-sys otherwise
+# auto-detects a system libcrypto-awslc and links it dynamically, and a
+# distro rebuild of that library (e.g. adding the aws_lc_ symbol prefix)
+# then breaks the installed binary with "undefined symbol".
+[env]
+AWS_LC_SYS_USE_SYSTEM = "0"
+AWS_LC_SYS_STATIC = "1"
