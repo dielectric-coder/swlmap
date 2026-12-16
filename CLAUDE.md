@@ -50,6 +50,29 @@ Geometry is rebuilt only when it is dirty:
 
 Painting transforms the cached km-space meshes each frame.
 
+## Release process
+
+The Arch package (`packaging/archlinux/PKGBUILD`) builds the git tag
+`v$pkgver` from GitHub, not the working tree or `main`. It has no `pkgver()`
+function on purpose: with one, makepkg rewrites `pkgver` in the PKGBUILD after
+every build.
+
+To release version X.Y.Z:
+
+1. Set `version = "X.Y.Z"` in `Cargo.toml` and `pkgver=X.Y.Z` in the
+   PKGBUILD. Reset `pkgrel=1` if it was raised.
+2. Run `cargo build --release` to update `Cargo.lock`, then `cargo test` and
+   `cargo clippy --all-targets`.
+3. Commit `Cargo.toml`, `Cargo.lock`, the PKGBUILD and the change itself as
+   `Release X.Y.Z: <summary>`.
+4. `git tag -a vX.Y.Z -m "swlmap X.Y.Z"`, then `git push --follow-tags`.
+5. The user builds and installs with
+   `cd packaging/archlinux && makepkg -si`. That step needs sudo, so leave
+   it to them.
+
+To rebuild the same version with only packaging changes, raise `pkgrel`
+instead and don't add a tag.
+
 ## Conventions
 
 - Keep CLI arguments, FIFO path and format, and config keys compatible with
