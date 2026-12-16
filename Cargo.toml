@@ -1,6 +1,6 @@
 [package]
 name = "swlmap"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Azimuthal / orthographic / Mercator great-circle map with space-weather overlays — egui port of azMapGTK"
 license = "GPL-3.0-or-later"

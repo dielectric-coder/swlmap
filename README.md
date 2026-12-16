@@ -88,7 +88,7 @@ untouched. Decimals may use `.` or `,`.
 cargo build --release          # target/release/swlmap
 cargo test                     # unit tests
 cargo test -- --ignored        # also fetch and parse every live feed
-cd packaging/archlinux && makepkg -si
+cd packaging/archlinux && makepkg -si   # builds the tag v$pkgver from GitHub
 ```
 
 ## Credits and licence
