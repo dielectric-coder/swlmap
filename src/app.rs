@@ -1475,7 +1475,7 @@ fn alpha_mesh(a: &AlphaMesh, rgb: [u8; 3], to: &impl Fn([f32; 2]) -> Pos2) -> Sh
     })
 }
 
-/// Uppercase tag under a marker, on a translucent dark plate.
+/// Uppercase tag under a marker, on a faint (30 %) dark plate.
 fn label(p: &egui::Painter, at: Pos2, text: &str, color: Color32, font: &FontId, clip: Rect) {
     if !clip.expand(200.0).contains(at) {
         return;
@@ -1483,7 +1483,7 @@ fn label(p: &egui::Painter, at: Pos2, text: &str, color: Color32, font: &FontId,
     let galley = p.layout_no_wrap(text.to_uppercase(), font.clone(), color);
     let pos = at + vec2(-galley.size().x / 2.0, 10.0);
     let r = Rect::from_min_size(pos, galley.size()).expand2(vec2(5.0, 2.0));
-    p.rect_filled(r, 0.0, Color32::from_black_alpha(170));
+    p.rect_filled(r, 0.0, Color32::from_black_alpha(77));
     p.line_segment([r.left_top(), r.left_bottom()], Stroke::new(2.0, color));
     p.galley(pos, galley, color);
 }
