@@ -21,6 +21,8 @@ pub const SIDEBAR_W: f32 = 260.0;
 const MIN_ZOOM: f32 = 10.0;
 const MAX_ZOOM: f32 = 40030.0;
 const NIGHT_UPDATE_SECS: i64 = 60;
+/// Vertical gap between the sidebar's framed sections.
+const SECTION_GAP: f32 = 6.0;
 
 // Map palette: the azMapGTK layering, recoloured toward the sdroxide theme.
 const DISC: Color32 = Color32::from_rgb(0x14, 0x24, 0x42);
@@ -509,7 +511,7 @@ impl App {
             .resizable(false)
             .frame(
                 egui::Frame::new()
-                    .fill(PANEL)
+                    .fill(BG_DEEP)
                     .inner_margin(egui::Margin::symmetric(12, 10)),
             )
             .show(ui, |ui| self.sidebar(ui, now));
@@ -798,8 +800,9 @@ impl App {
     fn sidebar(&mut self, ui: &mut egui::Ui, now: i64) {
         let inner_w = ui.available_width();
         egui::Panel::bottom("controls")
-            .frame(egui::Frame::new().fill(PANEL))
-            .show(ui, |ui| self.controls(ui, inner_w, now));
+            .show_separator_line(false)
+            .frame(egui::Frame::new().fill(BG_DEEP))
+            .show(ui, |ui| self.controls(ui, now));
 
         egui::ScrollArea::vertical()
             .auto_shrink([false, false])
@@ -811,42 +814,52 @@ impl App {
                         .font(FontId::new(19.0, egui::FontFamily::Monospace))
                         .color(TEXT_STRONG)
                 };
-                ui.horizontal(|ui| {
-                    ui.label(theme::caption("UTC"));
-                    ui.label(clock(t.format("%H:%M:%S").to_string()));
+                theme::angled_frame(ui, PINK, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(theme::caption("UTC"));
+                        ui.label(clock(t.format("%H:%M:%S").to_string()));
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label(theme::caption("LOC"));
+                        ui.label(clock(lt.format("%H:%M:%S").to_string()));
+                    });
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new(build_label(&self.qth_name, self.qth).to_uppercase())
+                            .color(CYAN)
+                            .size(13.0),
+                    );
                 });
-                ui.horizontal(|ui| {
-                    ui.label(theme::caption("LOC"));
-                    ui.label(clock(lt.format("%H:%M:%S").to_string()));
-                });
-                ui.add_space(4.0);
-                ui.label(
-                    RichText::new(build_label(&self.qth_name, self.qth).to_uppercase())
-                        .color(CYAN)
-                        .size(13.0),
-                );
-                rule(ui, LINE_LIT);
 
                 let mono = |s: String| RichText::new(s).font(theme::mono(13.5)).color(TEXT);
-                for l in &self.info_lines {
-                    ui.label(mono(l.clone()).color(TEXT_STRONG));
+                if !self.info_lines.is_empty() || self.target != self.qth {
+                    ui.add_space(SECTION_GAP);
+                    theme::angled_frame(ui, PINK, |ui| {
+                        for l in &self.info_lines {
+                            ui.label(mono(l.clone()).color(TEXT_STRONG));
+                        }
+                        if self.target != self.qth {
+                            let (q, tg) = (self.qth, self.target);
+                            let d = proj::distance(q.0, q.1, tg.0, tg.1);
+                            let az = proj::azimuth(q.0, q.1, tg.0, tg.1);
+                            let back = proj::azimuth(tg.0, tg.1, q.0, q.1);
+                            ui.label(mono(format!("DIST     {d:.1} KM")).color(YELLOW));
+                            ui.label(mono(format!("AZ TO    {az:.1}°")));
+                            ui.label(mono(format!("AZ FROM  {back:.1}°")));
+                        }
+                    });
                 }
-                if self.target != self.qth {
-                    let d = proj::distance(self.qth.0, self.qth.1, self.target.0, self.target.1);
-                    let az = proj::azimuth(self.qth.0, self.qth.1, self.target.0, self.target.1);
-                    let back = proj::azimuth(self.target.0, self.target.1, self.qth.0, self.qth.1);
-                    ui.label(mono(format!("DIST     {d:.1} KM")).color(YELLOW));
-                    ui.label(mono(format!("AZ TO    {az:.1}°")));
-                    ui.label(mono(format!("AZ FROM  {back:.1}°")));
-                }
-                rule(ui, LINE);
-                self.indices(ui);
-                ui.add_space(2.0);
-                ui.vertical_centered(|ui| {
-                    if theme::chip_sized(ui, self.data_open, "DATA", CYAN, inner_w / 2.0).clicked()
-                    {
-                        self.data_open = !self.data_open;
-                    }
+                ui.add_space(SECTION_GAP);
+                theme::angled_frame(ui, PINK, |ui| {
+                    self.indices(ui);
+                    ui.add_space(2.0);
+                    ui.vertical_centered(|ui| {
+                        if theme::chip_sized(ui, self.data_open, "DATA", CYAN, inner_w / 2.0)
+                            .clicked()
+                        {
+                            self.data_open = !self.data_open;
+                        }
+                    });
                 });
                 self.legends(ui);
             });
@@ -920,8 +933,11 @@ impl App {
     }
 
     fn legends(&self, ui: &mut egui::Ui) {
+        let first = std::cell::Cell::new(true);
         let row = |ui: &mut egui::Ui, title: &str, items: Vec<(String, Color32)>| {
-            ui.add_space(4.0);
+            if !first.replace(false) {
+                ui.add_space(4.0);
+            }
             ui.label(theme::caption(title));
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
@@ -938,9 +954,18 @@ impl App {
                 .is_some_and(|c| !c.legend.is_empty()))
             || (self.layers.muf && self.data.muf.is_some())
             || self.layers.drap;
-        if any {
-            rule(ui, LINE);
+        if !any {
+            return;
         }
+        ui.add_space(SECTION_GAP);
+        theme::angled_frame(ui, PINK, |ui| self.legend_rows(ui, row));
+    }
+
+    fn legend_rows(
+        &self,
+        ui: &mut egui::Ui,
+        row: impl Fn(&mut egui::Ui, &str, Vec<(String, Color32)>),
+    ) {
         if self.layers.spore
             && let Some(c) = self.data.spore.as_ref().filter(|c| !c.legend.is_empty())
         {
@@ -979,14 +1004,28 @@ impl App {
         }
     }
 
-    fn controls(&mut self, ui: &mut egui::Ui, w: f32, now: i64) {
-        let half = (w - 8.0) / 2.0;
-        ui.add_space(6.0);
+    fn controls(&mut self, ui: &mut egui::Ui, now: i64) {
+        ui.add_space(SECTION_GAP);
         match self.drawer {
             Drawer::Qrz => self.qrz_drawer(ui),
             Drawer::Target => self.target_drawer(ui),
             Drawer::None => {}
         }
+        theme::angled_frame(ui, PINK, |ui| self.source_section(ui));
+        ui.add_space(SECTION_GAP);
+        theme::angled_frame(ui, PINK, |ui| self.layers_section(ui, now));
+        ui.add_space(SECTION_GAP);
+        theme::angled_frame(ui, PINK, |ui| self.map_section(ui));
+        ui.add_space(4.0);
+    }
+
+    /// Width of a chip in a two-column row of the current frame.
+    fn half(ui: &egui::Ui) -> f32 {
+        (ui.available_width() - 8.0) / 2.0
+    }
+
+    fn source_section(&mut self, ui: &mut egui::Ui) {
+        let half = Self::half(ui);
         ui.label(theme::caption("Source"));
         ui.horizontal(|ui| {
             if theme::chip_sized(ui, self.drawer == Drawer::Qrz, "QRZ", CYAN, half).clicked() {
@@ -1011,7 +1050,10 @@ impl App {
                 };
             }
         });
-        rule(ui, LINE_LIT);
+    }
+
+    fn layers_section(&mut self, ui: &mut egui::Ui, now: i64) {
+        let half = Self::half(ui);
         ui.label(theme::caption("Layers"));
         let l = self.layers;
         let mut toggle = None;
@@ -1066,7 +1108,10 @@ impl App {
                 }
             });
         }
-        rule(ui, LINE_LIT);
+    }
+
+    fn map_section(&mut self, ui: &mut egui::Ui) {
+        let half = Self::half(ui);
         ui.label(theme::caption("Map"));
         ui.horizontal(|ui| {
             let r = theme::chip_sized(
@@ -1091,7 +1136,6 @@ impl App {
             ui.label(RichText::new("H").font(theme::mono(12.0)).color(CYAN));
             ui.label(RichText::new("shortcuts").size(12.0).color(TEXT_DIM));
         });
-        ui.add_space(4.0);
     }
 
     fn qrz_drawer(&mut self, ui: &mut egui::Ui) {
@@ -1127,7 +1171,7 @@ impl App {
                 ui.label(RichText::new(&self.qrz_status).size(12.0).color(YELLOW));
             }
         });
-        ui.add_space(6.0);
+        ui.add_space(SECTION_GAP);
     }
 
     fn target_drawer(&mut self, ui: &mut egui::Ui) {
@@ -1174,7 +1218,7 @@ impl App {
                 );
             });
         });
-        ui.add_space(6.0);
+        ui.add_space(SECTION_GAP);
         if submit {
             match (
                 config::parse_num(&self.tgt_lat),
@@ -1382,15 +1426,6 @@ pub fn format_age(ts: Option<i64>, now: i64) -> String {
     } else {
         format!("{}h{}m", a / 3600, (a % 3600) / 60)
     }
-}
-
-fn rule(ui: &mut egui::Ui, color: Color32) {
-    ui.add_space(3.0);
-    let w = ui.available_width();
-    let (r, _) = ui.allocate_exact_size(vec2(w, 1.0), Sense::hover());
-    ui.painter()
-        .hline(r.x_range(), r.center().y, Stroke::new(1.0, color));
-    ui.add_space(3.0);
 }
 
 fn lines(p: &egui::Painter, ls: &[Line], stroke: Stroke, to: &impl Fn([f32; 2]) -> Pos2) {
